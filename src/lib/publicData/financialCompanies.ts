@@ -1,6 +1,6 @@
 import "server-only";
 import { callDataGoKr, logLookupError } from "./client";
-import { kstDate } from "./dates";
+import { kstDate, recentWeekdays } from "./dates";
 import { nameVariants, pickSimilar } from "./normalize";
 import type { FinancialCompany, LookupResult } from "./types";
 
@@ -9,9 +9,12 @@ const URL =
   "https://apis.data.go.kr/1160100/service/GetFnCoBasiInfoService/getFnCoOutl";
 const SOURCE = "금융위원회_금융회사기본정보";
 const ADVISORY_SOURCE = "금융위원회_금융회사기본정보(투자자문·투자일임사)";
-/** 기준일을 찾을 때 한꺼번에 물어볼 날 수 (오늘 포함). 연휴 뒤까지 덮도록 8일, 없으면 그 앞 7일을 한 번 더 */
-const PROBE_DAYS = 8;
-const PROBE_ROUNDS = 2;
+/**
+ * 기준일을 찾을 때 물어볼 평일 묶음 (데이터는 영업일에만 생긴다).
+ * 먼저 최근 평일 3일을 동시에, 없으면(연휴 등) 그 앞 평일 7일을 동시에 묻는다.
+ * 한꺼번에 많이 보내면 배포 서버에서 공공데이터포털 요청이 실패해서 묶음을 작게 나눈다.
+ */
+const PROBE_BATCHES = [3, 7];
 const LATEST_DATE_TTL = 6 * 60 * 60 * 1000;
 /** 더 최근 날짜 확인이 실패해 한 날 앞선 기준일을 골랐을 때는 짧게만 기억한다 */
 const UNSURE_DATE_TTL = 10 * 60 * 1000;
@@ -30,18 +33,18 @@ const toCompany = (it: Raw): FinancialCompany => ({
 
 // ── 데이터가 있는 가장 최근 기준일 (서버 메모리 6시간) ─────────
 // 기준일 다음 영업일 오후에 갱신되므로 최근 며칠을 거슬러 찾는다.
-// 하루씩 차례로 물으면 한 번에 1.7초쯤 걸려 주말·연휴 뒤에 도구 시간(9초)을 넘기므로 한꺼번에 묻는다.
+// 하루씩 차례로 물으면 한 번에 1.7초쯤 걸려 주말·연휴 뒤에 도구 시간(9초)을 넘기므로 작은 묶음으로 동시에 묻는다.
 // 금융회사·투자자문사 조회가 동시에 불려도 기준일 찾기는 한 번만 한다 (진행 중인 찾기를 같이 기다린다).
 let latestDate: { value: string; expires: number } | null = null;
 let latestPending: Promise<string> | null = null;
 
 async function findLatestBasDt(): Promise<string> {
   let firstError: unknown = null;
-  for (let round = 0; round < PROBE_ROUNDS; round++) {
-    const days = Array.from(
-      { length: PROBE_DAYS },
-      (_, i) => round * PROBE_DAYS + i,
-    );
+  const weekdays = recentWeekdays(PROBE_BATCHES.reduce((a, b) => a + b, 0));
+  let start = 0;
+  for (const size of PROBE_BATCHES) {
+    const days = weekdays.slice(start, start + size);
+    start += size;
     const results = await Promise.allSettled(
       days.map((d) =>
         callDataGoKr(URL, { basDt: kstDate(d), numOfRows: "1", pageNo: "1" }),
