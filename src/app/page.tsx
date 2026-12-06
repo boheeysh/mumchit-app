@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import HomeScreen from "@/components/screens/HomeScreen";
-import InputPanel, { type InputMode } from "@/components/InputPanel";
+import InputPanel from "@/components/InputPanel";
 import ChatPanel from "@/components/ChatPanel";
 import ReviewScreen from "@/components/screens/ReviewScreen";
 import ResultScreen from "@/components/screens/ResultScreen";
@@ -36,7 +36,6 @@ const FALLBACK_ERROR = "지금은 확인이 어려워요. 잠시 후 다시 시�
 // 사진·입력·결과·대화는 이 컴포넌트의 state에만 있다. 서버는 읽고 분석·답변만 하고 저장하지 않는다.
 export default function Home() {
   const [step, setStep] = useState<Step>("home");
-  const [mode, setMode] = useState<InputMode>("photo");
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [photoNotice, setPhotoNotice] = useState<string | null>(null);
@@ -141,8 +140,9 @@ export default function Home() {
   };
 
   const goReview = async () => {
-    if (mode === "text") {
-      showReview(pastedText);
+    const pasted = pastedText.trim();
+    if (photos.length === 0) {
+      showReview(pasted);
       return;
     }
     const controller = startRequest();
@@ -153,7 +153,8 @@ export default function Home() {
         photos.map((p) => p.blob),
         controller.signal,
       );
-      showReview(transcript);
+      // 사진에서 읽은 글 뒤에 붙여 넣은 글을 잇는다 (③에서 한꺼번에 확인·수정)
+      showReview([transcript.trim(), pasted].filter(Boolean).join("\n\n"));
     } catch (err) {
       if (controller.signal.aborted) return;
       setReadError(err instanceof AnalyzeError ? err.message : FALLBACK_ERROR);
@@ -291,8 +292,6 @@ export default function Home() {
     <HomeScreen
       input={
         <InputPanel
-          mode={mode}
-          onModeChange={setMode}
           photos={photos}
           onAddFiles={addFiles}
           onRemovePhoto={removePhoto}

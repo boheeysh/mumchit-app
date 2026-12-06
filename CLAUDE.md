@@ -56,6 +56,7 @@ AI가 투자사기 신호를 근거 문장과 함께 찾아주고, 공공데이�
 
 ## 구조
 
+- `src/components/InputPanel.tsx` — 첫 화면 입력: ① 캡처 사진 ② 받은 글, 둘 중 하나 이상(함께 가능). 사진에서 읽은 글 뒤에 붙여 넣은 글을 이어 확인 화면에 보여 주고, 확인 화면은 5,000자를 넘으면 미리 막는다
 - `src/app/page.tsx` — 화면 3개(첫 화면 → 읽은 내용 확인 → 결과)를 단계(state)로 전환. 입력·결과·대화는 브라우저 state에만 둔다
 - `src/components/screens/*` — 화면별 컴포넌트 (`HomeScreen` = 경고 띠 + `InputPanel` + `ChatPanel`). 확인·결과 화면은 `docs/design/` 견본 기준, 첫 화면·대화·안내 페이지는 견본 이후 새로 만든 것
 - `src/app/api/chat/route.ts` — 결과에 대해 묻기 (`store: false`, 스트리밍 없이 검문 후 한 번에). 답 만들기는 `src/lib/server/chatAnswer.ts`, 프롬프트는 `src/lib/chatPrompt.ts`

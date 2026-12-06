@@ -6,11 +6,7 @@ import { CloseIcon, PlusIcon } from "./Icons";
 import { MAX_IMAGES } from "@/lib/analysis";
 import type { Photo } from "@/lib/image";
 
-export type InputMode = "photo" | "text";
-
 type InputPanelProps = {
-  mode: InputMode;
-  onModeChange: (mode: InputMode) => void;
   photos: Photo[];
   /** 고른 파일들을 줄여서 추가한다 */
   onAddFiles: (files: File[]) => void;
@@ -31,10 +27,8 @@ type InputPanelProps = {
   onNext: () => void;
 };
 
-// 첫 화면 안의 입력 칸: 사진 또는 글, 전송 동의, 확인 버튼
+// 첫 화면 안의 입력 칸: 캡처 사진과 받은 글(둘 중 하나 이상, 함께도 가능), 전송 동의, 확인 버튼
 export default function InputPanel({
-  mode,
-  onModeChange,
   photos,
   onAddFiles,
   onRemovePhoto,
@@ -52,18 +46,19 @@ export default function InputPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [cropOpen, setCropOpen] = useState(false);
 
-  const hasContent =
-    mode === "photo" ? photos.length > 0 : pastedText.trim() !== "";
+  const hasContent = photos.length > 0 || pastedText.trim() !== "";
   const busy = reading || preparing;
   const canGoNext = agreed && hasContent && !busy;
-  const showReadError = mode === "photo" && readError;
+  const showReadError = photos.length > 0 && readError;
 
-  const tabClass = (active: boolean) =>
-    `h-[48px] rounded-[11px] text-[17px] ${
-      active
-        ? "bg-white font-bold text-ink"
-        : "bg-transparent font-medium text-sub"
-    }`;
+  const partTitle = (n: string, title: string, note: string) => (
+    <span className="flex flex-wrap items-baseline gap-x-[8px]">
+      <span className="text-[18px] font-black">
+        {n} {title}
+      </span>
+      <span className="text-[15px] font-medium text-sub">{note}</span>
+    </span>
+  );
 
   return (
     <section
@@ -77,137 +72,114 @@ export default function InputPanel({
         받은 메시지를 보여주세요
       </h2>
       <p className="mt-[6px] mb-0 text-[16px] leading-[1.6] text-sub">
-        여러 날 받은 메시지를 한꺼번에 넣으면 지금 사기의 어느 단계인지도 알려
-        드려요.
+        사진과 글 중 하나만 넣어도 되고, 둘 다 넣어도 돼요. 여러 날 받은
+        메시지를 한꺼번에 넣으면 지금 사기의 어느 단계인지도 알려 드려요.
       </p>
 
-      <div
-        role="tablist"
-        aria-label="보여주는 방법"
-        className="mt-[14px] grid grid-cols-2 rounded-[14px] bg-[#EDEAE2] p-[4px]"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "photo"}
-          onClick={() => onModeChange("photo")}
-          className={tabClass(mode === "photo")}
-        >
-          사진으로
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "text"}
-          onClick={() => onModeChange("text")}
-          className={tabClass(mode === "text")}
-        >
-          글로 붙여 넣기
-        </button>
+      <div className="mt-[18px] flex flex-col">
+        <h3 className="m-0">
+          {partTitle("①", "캡처 사진", `선택 · 최대 ${MAX_IMAGES}장`)}
+        </h3>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = ""; // 같은 사진을 다시 고를 수 있게
+            if (files.length > 0) onAddFiles(files);
+          }}
+        />
+        <div className="mt-[10px] grid grid-cols-3 gap-[10px]">
+          {photos.map((p, i) => (
+            <div
+              key={p.id}
+              className="relative h-[132px] overflow-hidden rounded-[14px] border-2 border-ink bg-white"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- 기기 안의 사진(blob URL) */}
+              <img
+                src={p.url}
+                alt={`캡처 ${i + 1}`}
+                className="h-full w-full object-cover object-top"
+              />
+              <span className="absolute bottom-[6px] left-[6px] rounded-[8px] bg-ink/85 px-[8px] py-[2px] text-[14px] font-medium text-white">
+                캡처 {i + 1}
+              </span>
+              <button
+                type="button"
+                onClick={() => onRemovePhoto(p.id)}
+                disabled={reading}
+                aria-label={`캡처 ${i + 1} 지우기`}
+                className="absolute top-0 right-0 flex h-[44px] w-[44px] items-center justify-center"
+              >
+                <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-ink">
+                  <CloseIcon size={16} color="#FFFFFF" strokeWidth={2.4} />
+                </span>
+              </button>
+            </div>
+          ))}
+          {photos.length < MAX_IMAGES && (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busy}
+              aria-label="사진 더 추가하기"
+              className="flex h-[132px] flex-col items-center justify-center gap-[6px] rounded-[14px] border-2 border-dashed border-[#A8A293] bg-transparent"
+            >
+              <PlusIcon size={28} color="#1B1F24" />
+              <span className="text-[14px] font-bold text-ink">
+                {preparing ? "준비 중" : "추가"}
+              </span>
+            </button>
+          )}
+        </div>
+        {photoNotice && (
+          <p
+            role="alert"
+            className="mt-[10px] mb-0 text-[16px] leading-[1.6] text-danger"
+          >
+            {photoNotice}
+          </p>
+        )}
+
+        <div className="mt-[16px] flex items-center gap-[14px] rounded-[16px] bg-[#FFF1D2] p-[16px]">
+          <div className="flex h-[72px] w-[56px] shrink-0 flex-col justify-center gap-[6px] rounded-[8px] bg-white px-[8px]">
+            <div className="h-[4px] rounded-[2px] bg-[#C9C2B2]" />
+            <div className="h-[4px] rounded-[2px] bg-[#C9C2B2]" />
+            <div className="h-[10px] rounded-[2px] bg-ink" />
+            <div className="h-[4px] rounded-[2px] bg-[#C9C2B2]" />
+          </div>
+          <div className="flex grow flex-col gap-[6px]">
+            <p className="m-0 text-[17px] font-bold text-[#4A2F00]">
+              전화번호·이름은 잘라내고 올려주세요
+            </p>
+            <button
+              type="button"
+              onClick={() => setCropOpen(true)}
+              disabled={photos.length === 0 || busy}
+              className="h-[44px] self-start rounded-[12px] border-2 border-[#6B4300] bg-transparent px-[16px] text-[16px] font-bold text-[#4A2F00] disabled:border-[#C9C2B2] disabled:text-[#A8A293]"
+            >
+              사진 자르기
+            </button>
+          </div>
+        </div>
       </div>
 
-      {mode === "photo" ? (
-        <>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              const files = Array.from(e.target.files ?? []);
-              e.target.value = ""; // 같은 사진을 다시 고를 수 있게
-              if (files.length > 0) onAddFiles(files);
-            }}
-          />
-          <div className="mt-[16px] grid grid-cols-3 gap-[10px]">
-            {photos.map((p, i) => (
-              <div
-                key={p.id}
-                className="relative h-[132px] overflow-hidden rounded-[14px] border-2 border-ink bg-white"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- 기기 안의 사진(blob URL) */}
-                <img
-                  src={p.url}
-                  alt={`캡처 ${i + 1}`}
-                  className="h-full w-full object-cover object-top"
-                />
-                <span className="absolute bottom-[6px] left-[6px] rounded-[8px] bg-ink/85 px-[8px] py-[2px] text-[14px] font-medium text-white">
-                  캡처 {i + 1}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onRemovePhoto(p.id)}
-                  disabled={reading}
-                  aria-label={`캡처 ${i + 1} 지우기`}
-                  className="absolute top-0 right-0 flex h-[44px] w-[44px] items-center justify-center"
-                >
-                  <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-ink">
-                    <CloseIcon size={16} color="#FFFFFF" strokeWidth={2.4} />
-                  </span>
-                </button>
-              </div>
-            ))}
-            {photos.length < MAX_IMAGES && (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={busy}
-                aria-label="사진 더 추가하기"
-                className="flex h-[132px] flex-col items-center justify-center gap-[6px] rounded-[14px] border-2 border-dashed border-[#A8A293] bg-transparent"
-              >
-                <PlusIcon size={28} color="#1B1F24" />
-                <span className="text-[14px] font-bold text-ink">
-                  {preparing ? "준비 중" : "추가"}
-                </span>
-              </button>
-            )}
-          </div>
-          {photoNotice && (
-            <p
-              role="alert"
-              className="mt-[10px] mb-0 text-[16px] leading-[1.6] text-danger"
-            >
-              {photoNotice}
-            </p>
-          )}
-
-          <div className="mt-[16px] flex items-center gap-[14px] rounded-[16px] bg-[#FFF1D2] p-[16px]">
-            <div className="flex h-[72px] w-[56px] shrink-0 flex-col justify-center gap-[6px] rounded-[8px] bg-white px-[8px]">
-              <div className="h-[4px] rounded-[2px] bg-[#C9C2B2]" />
-              <div className="h-[4px] rounded-[2px] bg-[#C9C2B2]" />
-              <div className="h-[10px] rounded-[2px] bg-ink" />
-              <div className="h-[4px] rounded-[2px] bg-[#C9C2B2]" />
-            </div>
-            <div className="flex grow flex-col gap-[6px]">
-              <p className="m-0 text-[17px] font-bold text-[#4A2F00]">
-                전화번호·이름은 잘라내고 올려주세요
-              </p>
-              <button
-                type="button"
-                onClick={() => setCropOpen(true)}
-                disabled={photos.length === 0 || busy}
-                className="h-[44px] self-start rounded-[12px] border-2 border-[#6B4300] bg-transparent px-[16px] text-[16px] font-bold text-[#4A2F00] disabled:border-[#C9C2B2] disabled:text-[#A8A293]"
-              >
-                사진 자르기
-              </button>
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
-          <label htmlFor="pastedText" className="sr-only">
-            받은 메시지
-          </label>
-          <textarea
-            id="pastedText"
-            value={pastedText}
-            onChange={(e) => onPastedTextChange(e.target.value)}
-            placeholder="받은 메시지를 여기에 붙여 넣어 주세요."
-            className="mt-[16px] h-[220px] resize-none rounded-[16px] border-2 border-[#D9D4C7] bg-white p-[16px] text-[17px] leading-[1.7] text-ink placeholder:text-[#5B6470]"
-          />
-        </>
-      )}
+      <div className="mt-[22px] flex flex-col">
+        <label htmlFor="pastedText">
+          {partTitle("②", "받은 글 붙여 넣기", "선택")}
+        </label>
+        <textarea
+          id="pastedText"
+          value={pastedText}
+          onChange={(e) => onPastedTextChange(e.target.value)}
+          readOnly={reading}
+          placeholder="문자나 카카오톡으로 받은 글을 여기에 붙여 넣어 주세요."
+          className="mt-[10px] h-[150px] resize-none rounded-[16px] border-2 border-[#D9D4C7] bg-white p-[16px] text-[17px] leading-[1.7] text-ink placeholder:text-[#5B6470]"
+        />
+      </div>
 
       {showReadError && (
         <div

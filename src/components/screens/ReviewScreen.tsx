@@ -5,6 +5,7 @@ import TopBar, { HomeButton } from "../TopBar";
 import { LockIcon } from "../Icons";
 import type { AnalyzeStep } from "@/lib/analysis";
 import { STEP_LABELS } from "@/lib/analyzeClient";
+import { MAX_TEXT_LENGTH } from "@/lib/analysis";
 
 type ReviewScreenProps = {
   text: string;
@@ -28,6 +29,8 @@ export default function ReviewScreen({
   error,
 }: ReviewScreenProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // 사진에서 읽은 글과 붙여 넣은 글을 합치면 길어질 수 있어 미리 알려 준다 (서버도 같은 한도로 막는다)
+  const tooLong = text.length > MAX_TEXT_LENGTH;
 
   const startEditing = () => {
     const el = textareaRef.current;
@@ -68,12 +71,29 @@ export default function ReviewScreen({
           />
         </div>
 
-        <div className="mt-[10px] flex items-center gap-[8px]">
-          <LockIcon size={18} color="#5B6470" />
-          <span className="text-[14px] text-[#5B6470]">
-            전화번호·계좌번호는 자동으로 가렸어요
+        <div className="mt-[10px] flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[4px]">
+          <div className="flex items-center gap-[8px]">
+            <LockIcon size={18} color="#5B6470" />
+            <span className="text-[14px] text-[#5B6470]">
+              전화번호·계좌번호는 자동으로 가렸어요
+            </span>
+          </div>
+          <span
+            className={`ml-auto text-[14px] whitespace-nowrap ${tooLong ? "font-bold text-danger" : "text-[#5B6470]"}`}
+          >
+            {text.length.toLocaleString()} / {MAX_TEXT_LENGTH.toLocaleString()}
+            자
           </span>
         </div>
+        {tooLong && (
+          <p
+            role="alert"
+            className="mt-[8px] mb-0 text-[16px] leading-[1.6] font-bold text-danger"
+          >
+            글이 너무 길어요. {MAX_TEXT_LENGTH.toLocaleString()}자 안으로 줄여
+            주세요. 중요한 부분만 남겨도 충분해요.
+          </p>
+        )}
 
         <div className="grow" />
 
@@ -129,7 +149,7 @@ export default function ReviewScreen({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={loading || text.trim() === ""}
+            disabled={loading || text.trim() === "" || tooLong}
             className="col-span-2 flex h-[64px] items-center justify-center gap-[10px] rounded-[18px] bg-ink text-[19px] font-bold text-white disabled:bg-[#A8A293]"
           >
             {loading
