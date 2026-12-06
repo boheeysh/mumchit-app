@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-paper: #f7f5f0;
+  --color-ink: #1b1f24;
+  --color-signal: #f2b544;
+  --color-danger: #8f2410;
+  --color-sub: #444b54;
+  --font-sans: var(--font-nanum-barun), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+
+/* 견본(docs/design)은 line-height를 따로 정하지 않은 곳에서 브라우저 기본값(normal)을 쓴다 */
+html {
+  line-height: normal;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  /* 한국어는 낱말 중간에서 줄을 바꾸지 않는다. 긴 주소 같은 것만 어디서든 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 브라우저 기본 스크롤 막대를 숨긴다 (ScrollableTextarea가 직접 그린 막대를 보여 준다) */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
