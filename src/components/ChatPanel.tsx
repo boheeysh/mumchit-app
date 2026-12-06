@@ -47,7 +47,7 @@ export default function ChatPanel({
     <section
       aria-labelledby="chat-title"
       className={`flex flex-col rounded-[24px] bg-white p-[18px] shadow-[0_2px_0_#E4DFD3] ${
-        sticky ? "lg:sticky lg:top-[24px] lg:max-h-[calc(100dvh-48px)]" : ""
+        sticky ? "lg:sticky lg:top-[88px] lg:max-h-[calc(100dvh-112px)]" : ""
       }`}
     >
       <div className="flex items-center gap-[10px]">

@@ -1,39 +1,16 @@
-import { BackIcon } from "./Icons";
-
+// 몇 번째 단계인지 알려 주는 줄. '처음으로' 버튼은 맨 위 고정 줄(TopBar)에 있다
 type StepHeaderProps = {
   step: 1 | 2 | 3;
-  onBack: () => void;
-  backLabel?: string;
   /** 결과 화면처럼 진한 띠 위에 올라갈 때 */
   onDark?: boolean;
 };
 
-export default function StepHeader({
-  step,
-  onBack,
-  backLabel = "뒤로",
-  onDark = false,
-}: StepHeaderProps) {
+export default function StepHeader({ step, onDark = false }: StepHeaderProps) {
   return (
-    <div className="flex h-[48px] items-center justify-between">
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label={backLabel}
-        className="flex h-[44px] w-[44px] items-center justify-start"
-      >
-        <BackIcon
-          size={26}
-          color={onDark ? "#FFFFFF" : "#1B1F24"}
-          strokeWidth={2.2}
-        />
-      </button>
-      <span
-        className={`text-[16px] font-bold ${onDark ? "text-[#FFD9CF]" : "text-[#5B6470]"}`}
-      >
-        {step} / 3 단계
-      </span>
-      <div className="w-[44px]" />
-    </div>
+    <span
+      className={`text-[16px] font-bold ${onDark ? "text-[#FFD9CF]" : "text-[#5B6470]"}`}
+    >
+      {step} / 3 단계
+    </span>
   );
 }

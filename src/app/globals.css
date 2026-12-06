@@ -12,6 +12,8 @@
 /* 견본(docs/design)은 line-height를 따로 정하지 않은 곳에서 브라우저 기본값(normal)을 쓴다 */
 html {
   line-height: normal;
+  /* 맨 위 고정 줄(TopBar, 64px)에 가려지지 않게 #링크로 갈 때 그만큼 띄운다 */
+  scroll-padding-top: 72px;
 }
 
 body {
